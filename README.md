@@ -6,16 +6,23 @@ FirstByte aggregates RSS, Atom, and JSON Feeds, renders them in the terminal or 
 
 ## Install
 
-Install globally into your `$PATH` (requires Go):
+Install via Homebrew (macOS / Linux):
+
+```bash
+brew install jntm7/tap/firstbyte
+```
+
+Or install with Go:
+
+```bash
+go install github.com/jntm7/firstbyte@latest
+```
+
+Or build from a local clone:
 
 ```bash
 go install .
-```
-
-Or build a local binary:
-
-```bash
-go build -o firstbyte .
+# or: go build -o firstbyte .
 ```
 
 ## Quick Start
@@ -51,6 +58,10 @@ firstbyte read                            # Interactive Bubble Tea TUI reader
 firstbyte read --all                      # Browse including previously seen articles
 
 firstbyte sources                         # List configured sources (--format json supported)
+firstbyte sources add "Lobsters" https://lobste.rs/rss --max 3
+firstbyte sources disable "Lobsters"      # Disable without deleting
+firstbyte sources enable "Lobsters"       # Re-enable a source
+firstbyte sources remove "Lobsters"       # Delete a source (alias: rm)
 firstbyte send                            # Fetch and send the HTML email digest
 firstbyte send --dry-run                  # Preview HTML email on stdout
 firstbyte test                            # Verify SMTP credentials
