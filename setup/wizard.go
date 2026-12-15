@@ -10,18 +10,19 @@ import (
 	"time"
 
 	"github.com/charmbracelet/huh"
+	"gopkg.in/yaml.v3"
 
-	"firstbyte/config"
+	"github.com/jntm7/firstbyte/config"
 )
 
 // ErrCancelled is returned when the user aborts the wizard (e.g. Ctrl+C).
 var ErrCancelled = huh.ErrUserAborted
 
 // Run launches the interactive wizard and writes the result to configPath.
-// It starts from the existing config, falling back to the example config.
-func Run(configPath, examplePath string) error {
+// It starts from the existing config, falling back to fallbackExample YAML bytes.
+func Run(configPath string, fallbackExample []byte) error {
 	// load starting values
-	cfg, existing, err := loadStartingConfig(configPath, examplePath)
+	cfg, existing, err := loadStartingConfig(configPath, fallbackExample)
 	if err != nil {
 		return err
 	}
@@ -50,13 +51,12 @@ func Run(configPath, examplePath string) error {
 		return err
 	}
 
-	fmt.Printf("Saved %s. Set SMTP_USER and SMTP_PASSWORD in .env, then run ./firstbyte --test\n", configPath)
+	fmt.Printf("Saved %s. Run `firstbyte fetch` to read articles or `firstbyte test` to check SMTP.\n", configPath)
 	return nil
 }
 
-// loadStartingConfig reads configPath, or examplePath if it doesn't exist.
 // The bool reports whether configPath already existed.
-func loadStartingConfig(configPath, examplePath string) (*config.Config, bool, error) {
+func loadStartingConfig(configPath string, fallbackExample []byte) (*config.Config, bool, error) {
 	// prefer the user's current config
 	cfg, err := config.LoadRaw(configPath)
 	if err == nil {
@@ -66,13 +66,11 @@ func loadStartingConfig(configPath, examplePath string) (*config.Config, bool, e
 		return nil, false, err
 	}
 
-	// fall back to the example, or start empty
-	cfg, err = config.LoadRaw(examplePath)
-	if errors.Is(err, fs.ErrNotExist) {
-		cfg, err = &config.Config{}, nil
-	}
-	if err != nil {
-		return nil, false, err
+	cfg = &config.Config{}
+	if len(fallbackExample) > 0 {
+		if err := yaml.Unmarshal(fallbackExample, cfg); err != nil {
+			return nil, false, fmt.Errorf("parse example config: %w", err)
+		}
 	}
 
 	// email is the only channel today

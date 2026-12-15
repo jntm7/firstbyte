@@ -11,8 +11,8 @@ import (
 	"sync"
 	"time"
 
-	"firstbyte/config"
-	"firstbyte/filter"
+	"github.com/jntm7/firstbyte/config"
+	"github.com/jntm7/firstbyte/filter"
 )
 
 // httpClient is reused across all requests with a sensible timeout.

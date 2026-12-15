@@ -1,0 +1,62 @@
+version: 2
+
+project_name: firstbyte
+
+before:
+  hooks:
+    - go mod tidy
+
+builds:
+  - id: firstbyte
+    main: .
+    binary: firstbyte
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - darwin
+      - linux
+      - windows
+    goarch:
+      - amd64
+      - arm64
+    ldflags:
+      - -s -w
+
+archives:
+  - id: default
+    formats:
+      - tar.gz
+    format_overrides:
+      - goos: windows
+        formats:
+          - zip
+    files:
+      - README.md
+      - config.example.yaml
+      - .env.example
+
+checksum:
+  name_template: checksums.txt
+
+changelog:
+  sort: asc
+  filters:
+    exclude:
+      - "^docs:"
+      - "^test:"
+      - "^chore:"
+
+brews:
+  - name: firstbyte
+    repository:
+      owner: jntm7
+      name: homebrew-tap
+      token: "{{ .Env.HOMEBREW_TAP_GITHUB_TOKEN }}"
+    directory: Formula
+    homepage: https://github.com/jntm7/firstbyte
+    description: Self-hostable daily news digest for your terminal and inbox
+    license: MIT
+    install: |
+      bin.install "firstbyte"
+    test: |
+      system "#{bin}/firstbyte", "help"

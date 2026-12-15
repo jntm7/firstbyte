@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"firstbyte/config"
-	"firstbyte/filter"
+	"github.com/jntm7/firstbyte/config"
+	"github.com/jntm7/firstbyte/filter"
 )
 
 func TestGroupArticles(t *testing.T) {

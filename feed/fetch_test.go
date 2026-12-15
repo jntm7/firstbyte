@@ -5,7 +5,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"firstbyte/config"
+	"github.com/jntm7/firstbyte/config"
 )
 
 func TestFetchOneRSS(t *testing.T) {
