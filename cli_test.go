@@ -4,8 +4,8 @@ import (
 	"testing"
 	"time"
 
-	"firstbyte/config"
-	"firstbyte/filter"
+	"github.com/jntm7/firstbyte/config"
+	"github.com/jntm7/firstbyte/filter"
 )
 
 func TestApplyLimits(t *testing.T) {

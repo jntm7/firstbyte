@@ -12,9 +12,9 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 
-	"firstbyte/filter"
-	"firstbyte/notify"
-	"firstbyte/render"
+	"github.com/jntm7/firstbyte/filter"
+	"github.com/jntm7/firstbyte/notify"
+	"github.com/jntm7/firstbyte/render"
 )
 
 type focusPane int

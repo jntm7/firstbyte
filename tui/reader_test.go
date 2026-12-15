@@ -7,8 +7,8 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"firstbyte/filter"
-	"firstbyte/notify"
+	"github.com/jntm7/firstbyte/filter"
+	"github.com/jntm7/firstbyte/notify"
 )
 
 func sampleOptions(opened *[]string, marked *[]string) Options {

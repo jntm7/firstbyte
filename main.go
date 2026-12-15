@@ -1,7 +1,6 @@
 package main
 
 import (
-	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
@@ -10,13 +9,13 @@ import (
 	"strings"
 	"time"
 
-	"firstbyte/config"
-	"firstbyte/logger"
-	"firstbyte/notify"
-	"firstbyte/render"
-	"firstbyte/setup"
-	"firstbyte/store"
-	"firstbyte/tui"
+	"github.com/jntm7/firstbyte/config"
+	"github.com/jntm7/firstbyte/logger"
+	"github.com/jntm7/firstbyte/notify"
+	"github.com/jntm7/firstbyte/render"
+	"github.com/jntm7/firstbyte/setup"
+	"github.com/jntm7/firstbyte/store"
+	"github.com/jntm7/firstbyte/tui"
 )
 
 func main() {
@@ -313,46 +312,6 @@ func runSend(args []string) error {
 	return nil
 }
 
-func runSources(args []string) error {
-	fs := flag.NewFlagSet("sources", flag.ContinueOnError)
-	configFlag := fs.String("config", "", "Path to config.yaml")
-	formatStr := fs.String("format", "text", "Output format: text or json")
-	fs.Usage = func() {
-		fmt.Fprintln(fs.Output(), "Usage: firstbyte sources [flags]\n\nList configured RSS/Atom/JSON feed sources.")
-		fmt.Fprintln(fs.Output(), "\nFlags:")
-		fs.PrintDefaults()
-	}
-	if err := fs.Parse(args); err != nil {
-		if errors.Is(err, flag.ErrHelp) {
-			return nil
-		}
-		return err
-	}
-
-	cfg, _, err := loadAndValidateConfig(*configFlag, false)
-	if err != nil {
-		return err
-	}
-
-	switch strings.ToLower(strings.TrimSpace(*formatStr)) {
-	case "", "text":
-		for _, s := range cfg.Sources {
-			state := "enabled"
-			if !s.IsEnabled() {
-				state = "disabled"
-			}
-			fmt.Printf("%-20s  %-8s  max=%-2d  %s\n", s.Name, state, s.MaxArticles, s.URL)
-		}
-		return nil
-	case "json":
-		enc := json.NewEncoder(os.Stdout)
-		enc.SetIndent("", "  ")
-		return enc.Encode(cfg.Sources)
-	default:
-		return fmt.Errorf("unknown format %q (use text or json)", *formatStr)
-	}
-}
-
 func runInit(args []string) error {
 	fs := flag.NewFlagSet("init", flag.ContinueOnError)
 	configFlag := fs.String("config", "", "Path to write config.yaml")
@@ -475,7 +434,7 @@ func printRootUsage(w io.Writer) {
 	fmt.Fprintln(w, "  fetch     Fetch articles and display them in the terminal (text, md, json)")
 	fmt.Fprintln(w, "  read      Fetch articles and browse them in an interactive TUI reader")
 	fmt.Fprintln(w, "  send      Fetch feeds and send the HTML email digest (default when run bare)")
-	fmt.Fprintln(w, "  sources   List configured feed sources")
+	fmt.Fprintln(w, "  sources   List, add, remove, enable, or disable feed sources")
 	fmt.Fprintln(w, "  init      Launch the interactive setup wizard")
 	fmt.Fprintln(w, "  test      Send a test email to verify SMTP credentials")
 	fmt.Fprintln(w, "  help      Show help for a command")

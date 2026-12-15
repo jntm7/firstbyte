@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"firstbyte/filter"
-	"firstbyte/notify"
+	"github.com/jntm7/firstbyte/filter"
+	"github.com/jntm7/firstbyte/notify"
 )
 
 func TestParseFormat(t *testing.T) {

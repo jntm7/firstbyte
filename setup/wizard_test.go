@@ -6,7 +6,7 @@ import (
 	"reflect"
 	"testing"
 
-	"firstbyte/config"
+	"github.com/jntm7/firstbyte/config"
 )
 
 func TestValidators(t *testing.T) {

@@ -12,9 +12,9 @@ import (
 	"path/filepath"
 	"strings"
 
-	"firstbyte/config"
-	"firstbyte/filter"
-	tmplassets "firstbyte/template"
+	"github.com/jntm7/firstbyte/config"
+	"github.com/jntm7/firstbyte/filter"
+	tmplassets "github.com/jntm7/firstbyte/template"
 )
 
 // DigestData is the data passed to email templates.

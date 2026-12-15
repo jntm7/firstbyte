@@ -12,7 +12,7 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/muesli/termenv"
 
-	"firstbyte/notify"
+	"github.com/jntm7/firstbyte/notify"
 )
 
 // Format identifies the output format for terminal rendering.

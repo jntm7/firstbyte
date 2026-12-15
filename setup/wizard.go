@@ -12,7 +12,7 @@ import (
 	"github.com/charmbracelet/huh"
 	"gopkg.in/yaml.v3"
 
-	"firstbyte/config"
+	"github.com/jntm7/firstbyte/config"
 )
 
 // ErrCancelled is returned when the user aborts the wizard (e.g. Ctrl+C).

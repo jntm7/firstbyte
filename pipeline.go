@@ -5,12 +5,12 @@ import (
 	"strings"
 	"time"
 
-	"firstbyte/config"
-	"firstbyte/feed"
-	"firstbyte/filter"
-	"firstbyte/logger"
-	"firstbyte/notify"
-	"firstbyte/store"
+	"github.com/jntm7/firstbyte/config"
+	"github.com/jntm7/firstbyte/feed"
+	"github.com/jntm7/firstbyte/filter"
+	"github.com/jntm7/firstbyte/logger"
+	"github.com/jntm7/firstbyte/notify"
+	"github.com/jntm7/firstbyte/store"
 )
 
 type fetchOptions struct {

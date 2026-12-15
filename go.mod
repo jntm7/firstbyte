@@ -1,4 +1,4 @@
-module firstbyte
+module github.com/jntm7/firstbyte
 
 go 1.26.4
 
