@@ -94,8 +94,9 @@ type Config struct {
 
 // Secrets holds credentials loaded from environment variables.
 type Secrets struct {
-	SMTPUser     string
-	SMTPPassword string
+	SMTPUser         string
+	SMTPPassword     string
+	ButtondownAPIKey string
 }
 
 // ParseRaw unmarshals YAML bytes without applying defaults or environment overrides.
@@ -218,8 +219,9 @@ func LoadSecrets(envPath string) (*Secrets, error) {
 	}
 
 	return &Secrets{
-		SMTPUser:     os.Getenv("SMTP_USER"),
-		SMTPPassword: os.Getenv("SMTP_PASSWORD"),
+		SMTPUser:         os.Getenv("SMTP_USER"),
+		SMTPPassword:     os.Getenv("SMTP_PASSWORD"),
+		ButtondownAPIKey: os.Getenv("BUTTONDOWN_API_KEY"),
 	}, nil
 }
 
@@ -301,6 +303,9 @@ func overrideFromEnv(cfg *Config) {
 	if v := os.Getenv("FILTER_ALLOWLIST"); v != "" {
 		cfg.Filter.AllowList = splitEnvList(v)
 	}
+	if v := os.Getenv("NOTIFICATIONS"); v != "" {
+		cfg.Notifications = splitEnvList(v)
+	}
 	if v := os.Getenv("FILTER_BLOCKLIST"); v != "" {
 		cfg.Filter.BlockList = splitEnvList(v)
 	}
@@ -355,8 +360,9 @@ func (c *Config) Validate() error {
 			if err := c.Email.validate(); err != nil {
 				return err
 			}
+		case "buttondown":
 		default:
-			return fmt.Errorf("unknown notification channel: %s (use email)", n)
+			return fmt.Errorf("unknown notification channel: %s (use email or buttondown)", n)
 		}
 	}
 
@@ -388,6 +394,10 @@ func (s *Secrets) Validate(notifications []string) error {
 			}
 			if s.SMTPPassword == "" {
 				return fmt.Errorf("SMTP_PASSWORD is required for email notifications")
+			}
+		case "buttondown":
+			if s.ButtondownAPIKey == "" {
+				return fmt.Errorf("BUTTONDOWN_API_KEY is required for buttondown notifications")
 			}
 		}
 	}
