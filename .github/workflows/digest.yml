@@ -1,0 +1,50 @@
+name: Daily Digest
+
+on:
+  schedule:
+    - cron: "0 14 * * *"
+  workflow_dispatch:
+    inputs:
+      status:
+        description: "Buttondown email status (draft or about_to_send)"
+        required: true
+        default: "draft"
+        type: choice
+        options:
+          - draft
+          - about_to_send
+
+jobs:
+  send-digest:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Restore seen articles cache
+        uses: actions/cache/restore@v4
+        with:
+          path: seen.json
+          key: firstbyte-seen-${{ github.run_id }}
+          restore-keys: |
+            firstbyte-seen-
+
+      - name: Fetch feeds and publish to Buttondown
+        env:
+          NOTIFICATIONS: buttondown
+          BUTTONDOWN_API_KEY: ${{ secrets.BUTTONDOWN_API_KEY }}
+          BUTTONDOWN_STATUS: ${{ github.event.inputs.status || 'about_to_send' }}
+          STORE_PATH: ./seen.json
+        run: go run . send --config config.example.yaml
+
+      - name: Save seen articles cache
+        if: success()
+        uses: actions/cache/save@v4
+        with:
+          path: seen.json
+          key: firstbyte-seen-${{ github.run_id }}

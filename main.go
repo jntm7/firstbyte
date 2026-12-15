@@ -284,20 +284,29 @@ func runSend(args []string) error {
 
 	delivered := false
 	for _, ch := range cfg.Notifications {
-		if ch != "email" {
-			continue
-		}
-		log.Info("Sending email...")
-		sent, err := notify.SendEmail(cfg.Email, *secrets, data, "template")
-		switch {
-		case err == nil:
-			log.Info("Email sent to %d recipient(s).", sent)
-		case sent > 0:
-			log.Warn("email: delivered to %d of %d recipients: %v", sent, len(cfg.Email.To), err)
-		default:
-			log.Error("email: %v", err)
-		}
-		if sent > 0 {
+		switch ch {
+		case "email":
+			log.Info("Sending email...")
+			sent, err := notify.SendEmail(cfg.Email, *secrets, data, "template")
+			switch {
+			case err == nil:
+				log.Info("Email sent to %d recipient(s).", sent)
+			case sent > 0:
+				log.Warn("email: delivered to %d of %d recipients: %v", sent, len(cfg.Email.To), err)
+			default:
+				log.Error("email: %v", err)
+			}
+			if sent > 0 {
+				delivered = true
+			}
+		case "buttondown":
+			status := os.Getenv("BUTTONDOWN_STATUS")
+			log.Info("Publishing to Buttondown...")
+			if err := notify.SendButtondown(secrets.ButtondownAPIKey, data, "template", status); err != nil {
+				log.Error("buttondown: %v", err)
+				continue
+			}
+			log.Info("Buttondown digest submitted.")
 			delivered = true
 		}
 	}
