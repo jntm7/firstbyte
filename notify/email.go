@@ -8,11 +8,13 @@ import (
 	"mime"
 	"net/mail"
 	"net/smtp"
+	"os"
 	"path/filepath"
 	"strings"
 
 	"firstbyte/config"
 	"firstbyte/filter"
+	tmplassets "firstbyte/template"
 )
 
 // DigestData is the data passed to email templates.
@@ -106,9 +108,22 @@ func truncateText(s string, limit int) string {
 }
 
 // RenderEmail renders the HTML email template and returns the rendered body.
+// If templateDir contains an email.html file it is used; otherwise the embedded template is used.
 func RenderEmail(data DigestData, templateDir string) ([]byte, error) {
+	var (
+		tmpl *template.Template
+		err  error
+	)
+
 	tmplPath := filepath.Join(templateDir, "email.html")
-	tmpl, err := template.ParseFiles(tmplPath)
+	if templateDir != "" {
+		if _, statErr := os.Stat(tmplPath); statErr == nil {
+			tmpl, err = template.ParseFiles(tmplPath)
+		}
+	}
+	if tmpl == nil && err == nil {
+		tmpl, err = template.New("email.html").Parse(tmplassets.EmailHTML)
+	}
 	if err != nil {
 		return nil, fmt.Errorf("parse email template: %w", err)
 	}

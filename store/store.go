@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"path/filepath"
 	"sync"
 )
 
@@ -63,6 +64,11 @@ func (s *Store) Save() error {
 		return fmt.Errorf("marshal store: %w", err)
 	}
 
+	if dir := filepath.Dir(s.path); dir != "" && dir != "." {
+		if err := os.MkdirAll(dir, 0755); err != nil {
+			return fmt.Errorf("create store directory: %w", err)
+		}
+	}
 	if err := os.WriteFile(s.path, data, 0644); err != nil {
 		return fmt.Errorf("write store file: %w", err)
 	}

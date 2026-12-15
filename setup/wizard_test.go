@@ -71,8 +71,8 @@ func TestLoadStartingConfig(t *testing.T) {
 	t.Run("existing config wins", func(t *testing.T) {
 		dir := t.TempDir()
 		cfgPath := write(dir, "config.yaml", "sources:\n  - name: Mine\n    url: https://x.com/rss\n")
-		exPath := write(dir, "example.yaml", "sources:\n  - name: Example\n    url: https://x.com/rss\n")
-		cfg, existing, err := loadStartingConfig(cfgPath, exPath)
+		exYAML := []byte("sources:\n  - name: Example\n    url: https://x.com/rss\n")
+		cfg, existing, err := loadStartingConfig(cfgPath, exYAML)
 		if err != nil || !existing || cfg.Sources[0].Name != "Mine" {
 			t.Fatalf("got %+v, existing=%v, err=%v", cfg, existing, err)
 		}
@@ -80,8 +80,8 @@ func TestLoadStartingConfig(t *testing.T) {
 
 	t.Run("falls back to example", func(t *testing.T) {
 		dir := t.TempDir()
-		exPath := write(dir, "example.yaml", "sources:\n  - name: Example\n    url: https://x.com/rss\n")
-		cfg, existing, err := loadStartingConfig(filepath.Join(dir, "missing.yaml"), exPath)
+		exYAML := []byte("sources:\n  - name: Example\n    url: https://x.com/rss\n")
+		cfg, existing, err := loadStartingConfig(filepath.Join(dir, "missing.yaml"), exYAML)
 		if err != nil || existing || cfg.Sources[0].Name != "Example" {
 			t.Fatalf("got %+v, existing=%v, err=%v", cfg, existing, err)
 		}
@@ -92,7 +92,7 @@ func TestLoadStartingConfig(t *testing.T) {
 
 	t.Run("neither file exists", func(t *testing.T) {
 		dir := t.TempDir()
-		cfg, existing, err := loadStartingConfig(filepath.Join(dir, "a.yaml"), filepath.Join(dir, "b.yaml"))
+		cfg, existing, err := loadStartingConfig(filepath.Join(dir, "a.yaml"), nil)
 		if err != nil || existing || len(cfg.Sources) != 0 {
 			t.Fatalf("got %+v, existing=%v, err=%v", cfg, existing, err)
 		}

@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"fmt"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
@@ -123,6 +124,11 @@ func Save(cfg *Config, path string) error {
 	}
 	if err := enc.Close(); err != nil {
 		return fmt.Errorf("encode config: %w", err)
+	}
+	if dir := filepath.Dir(path); dir != "" && dir != "." {
+		if err := os.MkdirAll(dir, 0755); err != nil {
+			return fmt.Errorf("create config directory: %w", err)
+		}
 	}
 	if err := os.WriteFile(path, buf.Bytes(), 0644); err != nil {
 		return fmt.Errorf("write config file: %w", err)
@@ -301,8 +307,9 @@ func splitEnvList(v string) []string {
 	return result
 }
 
-// Validate checks that all required config fields are present.
-func (c *Config) Validate() error {
+// ValidateSources checks that at least one valid, enabled source is configured.
+// Terminal commands (fetch, read, sources) use this so email settings aren't required.
+func (c *Config) ValidateSources() error {
 	if len(c.Sources) == 0 {
 		return fmt.Errorf("at least one source is required")
 	}
@@ -316,6 +323,14 @@ func (c *Config) Validate() error {
 	}
 	if len(c.EnabledSources()) == 0 {
 		return fmt.Errorf("at least one source must be enabled")
+	}
+	return nil
+}
+
+// Validate checks that all required config fields (sources and notifications) are present.
+func (c *Config) Validate() error {
+	if err := c.ValidateSources(); err != nil {
+		return err
 	}
 
 	if len(c.Notifications) == 0 {
