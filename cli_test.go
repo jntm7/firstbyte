@@ -24,7 +24,6 @@ func TestLoadAndValidateConfigFallbackToEmbedded(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// terminal commands (requireNotifications=false) fall back to embedded defaults
 	cfg, _, err := loadAndValidateConfig("", false)
 	if err != nil {
 		t.Fatalf("expected embedded fallback, got error: %v", err)
@@ -33,12 +32,10 @@ func TestLoadAndValidateConfigFallbackToEmbedded(t *testing.T) {
 		t.Fatal("expected default embedded sources, got none")
 	}
 
-	// email commands (requireNotifications=true) still require a real config file
 	if _, _, err := loadAndValidateConfig("", true); err == nil {
 		t.Fatal("expected error for missing config when requireNotifications=true")
 	}
 
-	// explicit --config flag still fails if missing
 	if _, _, err := loadAndValidateConfig("/nonexistent/config.yaml", false); err == nil {
 		t.Fatal("expected error for missing explicit --config path")
 	}
