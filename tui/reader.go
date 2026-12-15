@@ -26,10 +26,11 @@ const (
 
 // Options configures the interactive terminal reader.
 type Options struct {
-	Date       string
-	Groups     []notify.ArticleGroup
-	OnMarkRead func(link string)      // optional callback invoked when an article is opened or marked read
-	OpenURL    func(url string) error // optional browser opener override (used by tests)
+	Date         string
+	Groups       []notify.ArticleGroup
+	InitialRead  func(link string) bool       // optional predicate seeding already-read state (e.g. with --all)
+	OnToggleRead func(link string, read bool) // optional callback invoked when an article is marked read or unread
+	OpenURL      func(url string) error       // optional browser opener override (used by tests)
 }
 
 // Run launches the full-screen Bubble Tea article reader and blocks until the user quits.
@@ -65,7 +66,7 @@ type model struct {
 	status       string
 	width        int
 	height       int
-	onMarkRead   func(string)
+	onToggleRead func(string, bool)
 	openURL      func(string) error
 }
 
@@ -74,9 +75,15 @@ func newModel(opts Options) model {
 	sources := make([]sourceEntry, 0, len(opts.Groups)+1)
 	sources = append(sources, sourceEntry{name: "All"})
 
+	read := make(map[string]bool)
 	for _, g := range opts.Groups {
 		sources = append(sources, sourceEntry{name: g.Source, total: len(g.Items)})
-		all = append(all, g.Items...)
+		for _, a := range g.Items {
+			all = append(all, a)
+			if opts.InitialRead != nil && opts.InitialRead(a.Link) {
+				read[a.Link] = true
+			}
+		}
 	}
 	sources[0].total = len(all)
 
@@ -86,15 +93,15 @@ func newModel(opts Options) model {
 	}
 
 	m := model{
-		date:       opts.Date,
-		sources:    sources,
-		focus:      paneArticles,
-		allItems:   all,
-		read:       make(map[string]bool),
-		width:      110,
-		height:     32,
-		onMarkRead: opts.OnMarkRead,
-		openURL:    opener,
+		date:         opts.Date,
+		sources:      sources,
+		focus:        paneArticles,
+		allItems:     all,
+		read:         read,
+		width:        110,
+		height:       32,
+		onToggleRead: opts.OnToggleRead,
+		openURL:      opener,
 	}
 	m.applyFilter()
 	return m
@@ -203,8 +210,13 @@ func (m model) handleNormalKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		}
 	case "m":
 		if a, ok := m.selected(); ok {
-			m.markArticleRead(a.Link)
-			m.status = "Marked as read"
+			nowRead := !m.read[a.Link]
+			m.setArticleRead(a.Link, nowRead)
+			if nowRead {
+				m.status = "Marked as read"
+			} else {
+				m.status = "Marked as unread"
+			}
 		}
 	case "enter":
 		if m.focus == paneSources && m.showSidebar() {
@@ -286,7 +298,7 @@ func (m model) openSelected() (tea.Model, tea.Cmd) {
 	if !ok {
 		return m, nil
 	}
-	m.markArticleRead(a.Link)
+	m.setArticleRead(a.Link, true)
 	link := a.Link
 	opener := m.openURL
 	return m, func() tea.Msg {
@@ -320,10 +332,14 @@ func (m model) selected() (filter.Article, bool) {
 	return m.filtered[m.cursor], true
 }
 
-func (m *model) markArticleRead(link string) {
-	m.read[link] = true
-	if m.onMarkRead != nil {
-		m.onMarkRead(link)
+func (m *model) setArticleRead(link string, read bool) {
+	if read {
+		m.read[link] = true
+	} else {
+		delete(m.read, link)
+	}
+	if m.onToggleRead != nil {
+		m.onToggleRead(link, read)
 	}
 }
 

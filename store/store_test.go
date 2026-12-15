@@ -43,6 +43,11 @@ func TestMarkAndHas(t *testing.T) {
 	if s.Has("https://example.com/article-2") {
 		t.Error("expected Has() to return false for unmarked item")
 	}
+
+	s.Unmark("https://example.com/article-1")
+	if s.Has("https://example.com/article-1") {
+		t.Error("expected Has() to return false after Unmark()")
+	}
 }
 
 func TestSaveAndReload(t *testing.T) {

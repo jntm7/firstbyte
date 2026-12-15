@@ -191,16 +191,21 @@ func runRead(args []string) error {
 		return nil
 	}
 
-	markedAny := false
+	changed := false
 	err = tui.Run(tui.Options{
-		Date:   time.Now().Format("Mon, Jan 2, 2006"),
-		Groups: groups,
-		OnMarkRead: func(link string) {
-			seen.Mark(link)
-			markedAny = true
+		Date:        time.Now().Format("Mon, Jan 2, 2006"),
+		Groups:      groups,
+		InitialRead: seen.Has,
+		OnToggleRead: func(link string, read bool) {
+			if read {
+				seen.Mark(link)
+			} else {
+				seen.Unmark(link)
+			}
+			changed = true
 		},
 	})
-	if markedAny {
+	if changed {
 		if saveErr := seen.Save(); saveErr != nil {
 			log.Warn("store save: %v", saveErr)
 		}

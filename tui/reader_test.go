@@ -34,8 +34,12 @@ func sampleOptions(opened *[]string, marked *[]string) Options {
 			*opened = append(*opened, u)
 			return nil
 		},
-		OnMarkRead: func(l string) {
-			*marked = append(*marked, l)
+		OnToggleRead: func(l string, read bool) {
+			if read {
+				*marked = append(*marked, "+"+l)
+			} else {
+				*marked = append(*marked, "-"+l)
+			}
 		},
 	}
 }
@@ -112,15 +116,33 @@ func TestReaderSearchOpenAndUnreadCounts(t *testing.T) {
 	if len(opened) != 1 || opened[0] != "https://sqlite.org/tips" {
 		t.Errorf("opened = %v, want [https://sqlite.org/tips]", opened)
 	}
-	if len(marked) != 1 || marked[0] != "https://sqlite.org/tips" {
-		t.Errorf("marked = %v, want [https://sqlite.org/tips]", marked)
+	if len(marked) != 1 || marked[0] != "+https://sqlite.org/tips" {
+		t.Errorf("marked = %v, want [+https://sqlite.org/tips]", marked)
 	}
 	if got := m.unreadCountFor("Hacker News"); got != 1 {
 		t.Errorf("unread Hacker News after open = %d, want 1", got)
 	}
 
+	next, _ = m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'m'}})
+	m = next.(model)
+	if m.read["https://sqlite.org/tips"] {
+		t.Errorf("expected article to be marked unread after toggle")
+	}
+	if got := m.unreadCountFor("Hacker News"); got != 2 {
+		t.Errorf("unread Hacker News after unmark = %d, want 2", got)
+	}
+	if len(marked) != 2 || marked[1] != "-https://sqlite.org/tips" {
+		t.Errorf("marked = %v, want second entry -https://sqlite.org/tips", marked)
+	}
+
+	next, _ = m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'m'}})
+	m = next.(model)
+	if !m.read["https://sqlite.org/tips"] {
+		t.Errorf("expected article to be marked read after second toggle")
+	}
+
 	wideView := m.View()
-	if !strings.Contains(wideView, "Sources") || !strings.Contains(wideView, "SQLite Tips") || !strings.Contains(wideView, "Opened in browser") {
+	if !strings.Contains(wideView, "Sources") || !strings.Contains(wideView, "SQLite Tips") || !strings.Contains(wideView, "Marked as read") {
 		t.Errorf("unexpected wide view:\n%s", wideView)
 	}
 

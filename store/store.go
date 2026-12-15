@@ -54,6 +54,13 @@ func (s *Store) Mark(key string) {
 	s.items[key] = true
 }
 
+// Unmark removes an article from the seen set. Call Save to persist to disk.
+func (s *Store) Unmark(key string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	delete(s.items, key)
+}
+
 // Save persists the current set of seen items to disk.
 func (s *Store) Save() error {
 	s.mu.Lock()
