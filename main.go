@@ -446,7 +446,12 @@ func loadAndValidateConfig(explicitPath string, requireNotifications bool) (*con
 	cfgPath := config.ResolveConfigPath(explicitPath)
 	cfg, err := config.LoadConfig(cfgPath)
 	if err != nil {
-		return nil, cfgPath, fmt.Errorf("config (%s): %w", cfgPath, err)
+		if errors.Is(err, os.ErrNotExist) && !requireNotifications && explicitPath == "" && os.Getenv("FIRSTBYTE_CONFIG") == "" {
+			cfg, err = config.LoadConfigBytes(embeddedExampleConfig)
+		}
+		if err != nil {
+			return nil, cfgPath, fmt.Errorf("config (%s): %w", cfgPath, err)
+		}
 	}
 	if requireNotifications {
 		if err := cfg.Validate(); err != nil {

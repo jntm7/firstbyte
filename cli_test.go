@@ -1,12 +1,48 @@
 package main
 
 import (
+	"os"
 	"testing"
 	"time"
 
 	"github.com/jntm7/firstbyte/config"
 	"github.com/jntm7/firstbyte/filter"
 )
+
+func TestLoadAndValidateConfigFallbackToEmbedded(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("FIRSTBYTE_CONFIG", "")
+	t.Setenv("HOME", dir)
+	t.Setenv("XDG_CONFIG_HOME", dir)
+
+	orig, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer os.Chdir(orig)
+	if err := os.Chdir(dir); err != nil {
+		t.Fatal(err)
+	}
+
+	// terminal commands (requireNotifications=false) fall back to embedded defaults
+	cfg, _, err := loadAndValidateConfig("", false)
+	if err != nil {
+		t.Fatalf("expected embedded fallback, got error: %v", err)
+	}
+	if len(cfg.EnabledSources()) == 0 {
+		t.Fatal("expected default embedded sources, got none")
+	}
+
+	// email commands (requireNotifications=true) still require a real config file
+	if _, _, err := loadAndValidateConfig("", true); err == nil {
+		t.Fatal("expected error for missing config when requireNotifications=true")
+	}
+
+	// explicit --config flag still fails if missing
+	if _, _, err := loadAndValidateConfig("/nonexistent/config.yaml", false); err == nil {
+		t.Fatal("expected error for missing explicit --config path")
+	}
+}
 
 func TestApplyLimits(t *testing.T) {
 	now := time.Now()

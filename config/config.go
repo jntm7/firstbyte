@@ -98,6 +98,15 @@ type Secrets struct {
 	SMTPPassword string
 }
 
+// ParseRaw unmarshals YAML bytes without applying defaults or environment overrides.
+func ParseRaw(data []byte) (*Config, error) {
+	var cfg Config
+	if err := yaml.Unmarshal(data, &cfg); err != nil {
+		return nil, fmt.Errorf("parse config: %w", err)
+	}
+	return &cfg, nil
+}
+
 // LoadRaw reads the YAML config file exactly as written, without defaults
 // or environment overrides. Used by the setup wizard to edit the file.
 func LoadRaw(path string) (*Config, error) {
@@ -105,12 +114,7 @@ func LoadRaw(path string) (*Config, error) {
 	if err != nil {
 		return nil, fmt.Errorf("read config file: %w", err)
 	}
-
-	var cfg Config
-	if err := yaml.Unmarshal(data, &cfg); err != nil {
-		return nil, fmt.Errorf("parse config: %w", err)
-	}
-	return &cfg, nil
+	return ParseRaw(data)
 }
 
 // Save writes the config to path as YAML, overwriting any existing file.
@@ -138,8 +142,16 @@ func Save(cfg *Config, path string) error {
 
 // LoadConfig reads and parses the YAML config file at the given path.
 func LoadConfig(path string) (*Config, error) {
-	// read the file as written
-	cfgPtr, err := LoadRaw(path)
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil, fmt.Errorf("read config file: %w", err)
+	}
+	return LoadConfigBytes(data)
+}
+
+// LoadConfigBytes parses YAML config bytes and applies defaults and env overrides.
+func LoadConfigBytes(data []byte) (*Config, error) {
+	cfgPtr, err := ParseRaw(data)
 	if err != nil {
 		return nil, err
 	}

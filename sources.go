@@ -108,7 +108,7 @@ func runSourcesAdd(args []string) error {
 
 	name := strings.TrimSpace(fs.Arg(0))
 	rawURL := strings.TrimSpace(fs.Arg(1))
-	if err := addSourceToFile(config.ResolveConfigPath(*configFlag), name, rawURL, *maxArticles); err != nil {
+	if err := addSourceToFile(config.ResolveConfigPath(*configFlag), *configFlag != "", name, rawURL, *maxArticles); err != nil {
 		return err
 	}
 	fmt.Printf("Added source %q (%s, max=%d).\n", name, rawURL, *maxArticles)
@@ -134,7 +134,7 @@ func runSourcesRemove(args []string) error {
 	}
 
 	name := strings.TrimSpace(fs.Arg(0))
-	removed, err := removeSourceFromFile(config.ResolveConfigPath(*configFlag), name)
+	removed, err := removeSourceFromFile(config.ResolveConfigPath(*configFlag), *configFlag != "", name)
 	if err != nil {
 		return err
 	}
@@ -164,7 +164,7 @@ func runSourcesSetEnabled(args []string, enable bool) error {
 	}
 
 	name := strings.TrimSpace(fs.Arg(0))
-	updated, err := setSourceEnabledInFile(config.ResolveConfigPath(*configFlag), name, enable)
+	updated, err := setSourceEnabledInFile(config.ResolveConfigPath(*configFlag), *configFlag != "", name, enable)
 	if err != nil {
 		return err
 	}
@@ -176,7 +176,18 @@ func runSourcesSetEnabled(args []string, enable bool) error {
 	return nil
 }
 
-func addSourceToFile(cfgPath, name, rawURL string, maxArticles int) error {
+func loadRawOrDefault(cfgPath string, explicit bool) (*config.Config, error) {
+	cfg, err := config.LoadRaw(cfgPath)
+	if err != nil {
+		if errors.Is(err, os.ErrNotExist) && !explicit && os.Getenv("FIRSTBYTE_CONFIG") == "" {
+			return config.ParseRaw(embeddedExampleConfig)
+		}
+		return nil, fmt.Errorf("config (%s): %w", cfgPath, err)
+	}
+	return cfg, nil
+}
+
+func addSourceToFile(cfgPath string, explicit bool, name, rawURL string, maxArticles int) error {
 	if name == "" {
 		return errors.New("source name is required")
 	}
@@ -188,9 +199,9 @@ func addSourceToFile(cfgPath, name, rawURL string, maxArticles int) error {
 		return fmt.Errorf("invalid --max %d: must be a positive number", maxArticles)
 	}
 
-	cfg, err := config.LoadRaw(cfgPath)
+	cfg, err := loadRawOrDefault(cfgPath, explicit)
 	if err != nil {
-		return fmt.Errorf("config (%s): %w", cfgPath, err)
+		return err
 	}
 	if findSourceIndex(cfg.Sources, name) >= 0 {
 		return fmt.Errorf("source %q already exists", name)
@@ -204,10 +215,10 @@ func addSourceToFile(cfgPath, name, rawURL string, maxArticles int) error {
 	return config.Save(cfg, cfgPath)
 }
 
-func removeSourceFromFile(cfgPath, name string) (string, error) {
-	cfg, err := config.LoadRaw(cfgPath)
+func removeSourceFromFile(cfgPath string, explicit bool, name string) (string, error) {
+	cfg, err := loadRawOrDefault(cfgPath, explicit)
 	if err != nil {
-		return "", fmt.Errorf("config (%s): %w", cfgPath, err)
+		return "", err
 	}
 	idx := findSourceIndex(cfg.Sources, name)
 	if idx < 0 {
@@ -225,10 +236,10 @@ func removeSourceFromFile(cfgPath, name string) (string, error) {
 	return removed, config.Save(cfg, cfgPath)
 }
 
-func setSourceEnabledInFile(cfgPath, name string, enable bool) (string, error) {
-	cfg, err := config.LoadRaw(cfgPath)
+func setSourceEnabledInFile(cfgPath string, explicit bool, name string, enable bool) (string, error) {
+	cfg, err := loadRawOrDefault(cfgPath, explicit)
 	if err != nil {
-		return "", fmt.Errorf("config (%s): %w", cfgPath, err)
+		return "", err
 	}
 	idx := findSourceIndex(cfg.Sources, name)
 	if idx < 0 {
