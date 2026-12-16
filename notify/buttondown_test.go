@@ -31,12 +31,13 @@ func TestSendButtondown(t *testing.T) {
 	}
 
 	t.Run("sends expected headers and payload", func(t *testing.T) {
-		var gotAuth string
+		var gotAuth, gotLiveHeader string
 		var gotPayload buttondownEmailRequest
 
 		client := &http.Client{
 			Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
 				gotAuth = r.Header.Get("Authorization")
+				gotLiveHeader = r.Header.Get("X-Buttondown-Live-Dangerously")
 				if err := json.NewDecoder(r.Body).Decode(&gotPayload); err != nil {
 					t.Fatalf("decode body: %v", err)
 				}
@@ -53,6 +54,9 @@ func TestSendButtondown(t *testing.T) {
 		if gotAuth != "Token secret-key" {
 			t.Errorf("Authorization = %q, want %q", gotAuth, "Token secret-key")
 		}
+		if gotLiveHeader != "true" {
+			t.Errorf("X-Buttondown-Live-Dangerously = %q, want %q", gotLiveHeader, "true")
+		}
 		if gotPayload.Status != "about_to_send" {
 			t.Errorf("Status = %q, want about_to_send", gotPayload.Status)
 		}
@@ -65,12 +69,13 @@ func TestSendButtondown(t *testing.T) {
 	})
 
 	t.Run("honors explicit draft status", func(t *testing.T) {
-		var gotStatus string
+		var gotStatus, gotLiveHeader string
 		client := &http.Client{
 			Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
 				var p buttondownEmailRequest
 				_ = json.NewDecoder(r.Body).Decode(&p)
 				gotStatus = p.Status
+				gotLiveHeader = r.Header.Get("X-Buttondown-Live-Dangerously")
 				return &http.Response{
 					StatusCode: http.StatusCreated,
 					Body:       io.NopCloser(strings.NewReader(`{}`)),
@@ -83,6 +88,9 @@ func TestSendButtondown(t *testing.T) {
 		}
 		if gotStatus != "draft" {
 			t.Errorf("Status = %q, want draft", gotStatus)
+		}
+		if gotLiveHeader != "" {
+			t.Errorf("X-Buttondown-Live-Dangerously = %q for draft, want empty", gotLiveHeader)
 		}
 	})
 

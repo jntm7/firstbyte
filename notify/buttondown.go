@@ -56,6 +56,9 @@ func sendButtondownWithClient(client *http.Client, endpoint, apiKey string, data
 	}
 	req.Header.Set("Authorization", "Token "+apiKey)
 	req.Header.Set("Content-Type", "application/json")
+	if status == "about_to_send" {
+		req.Header.Set("X-Buttondown-Live-Dangerously", "true")
+	}
 
 	resp, err := client.Do(req)
 	if err != nil {
